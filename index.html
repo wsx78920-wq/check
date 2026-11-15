@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<base target="_top">
+<title>你的帳號在漏多少客人？｜湯凱</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* 版面：手機優先單欄，一次一個畫面；強調色取自「未讀通知紅」，只用在漏掉的客人和主按鈕 */
+:root {
+  --bg: #EDF0EE; --surface: #FFFFFF; --ink: #141B18; --muted: #5B6862; --line: #D3DBD6;
+  --bubble: #E2E7E4; --alert: #E8402A; --alert-ink: #FFFFFF;
+  --ok: #18904F; --warn: #B97E00; --bad: #D93A26;
+  --line-green: #06C755; --line-green-ink: #FFFFFF;
+  --f-display: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --f-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --f-num: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --r: 14px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0E1311; --surface: #171F1B; --ink: #EDF2EF; --muted: #9AA8A1; --line: #2A3530;
+    --bubble: #222C27; --alert: #FF5B45; --ok: #3DCB80; --warn: #F0B533; --bad: #FF5B45;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--f-body);
+  font-size: 16px; line-height: 1.6; -webkit-text-size-adjust: 100%;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+[hidden] { display: none !important; }
+.app { max-width: 460px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; gap: 8px; padding-block: 14px 18px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
+.brand { font-size: 13px; color: var(--muted); letter-spacing: .04em; }
+.brand b { color: var(--ink); font-weight: 700; }
+.prog { flex: 1; max-width: 160px; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.prog i { display: block; height: 100%; width: 0; background: var(--ink); border-radius: inherit; transition: width .35s ease; }
+#stage { flex: 1; position: relative; display: flex; }
+.screen { width: 100%; display: flex; flex-direction: column; gap: 18px; padding-top: 12px; animation: inR .32s ease both; }
+.screen.back-in { animation-name: inL; }
+@keyframes inR { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes inL { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+
+/* 進場 */
+.bubbles { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.bub { background: var(--bubble); border-radius: 18px 18px 18px 6px; padding: 9px 14px; font-size: 15px; display: flex; align-items: baseline; gap: 10px; opacity: 0; animation: pop .38s cubic-bezier(.2,.9,.3,1.2) forwards, dim .5s ease forwards; }
+.bub .meta { font-size: 11px; color: var(--alert); font-weight: 700; letter-spacing: .03em; }
+.bub:nth-child(1) { animation-delay: .05s, 1.05s; }
+.bub:nth-child(2) { animation-delay: .25s, 1.15s; margin-left: 22px; }
+.bub:nth-child(3) { animation-delay: .45s, 1.25s; margin-left: 8px; }
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes dim { to { opacity: .55; } }
+h1 { font-family: var(--f-display); font-weight: 900; font-size: clamp(40px, 12vw, 56px); line-height: 1.12; letter-spacing: -.01em; margin: 6px 0 0; text-wrap: balance; animation: rise .5s .35s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.hl { position: relative; white-space: nowrap; }
+.hl::after { content: "3"; position: absolute; top: -.18em; right: -.62em; width: .62em; height: .62em; border-radius: 50%; background: var(--alert); color: var(--alert-ink); font: 700 .3em/2.1 var(--f-num); text-align: center; animation: badge .3s 1.3s ease both; }
+@keyframes badge { from { transform: scale(0); } to { transform: scale(1); } }
+.lede { color: var(--muted); margin: 0; animation: rise .5s .55s ease both; }
+.tiny { font-size: 13px; color: var(--muted); margin: 0; text-align: center; }
+
+/* 按鈕 */
+button, .btn { font: inherit; cursor: pointer; border: 0; border-radius: var(--r); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; -webkit-tap-highlight-color: transparent; }
+.cta { background: var(--alert); color: var(--alert-ink); font-size: 18px; font-weight: 700; padding: 16px 20px; width: 100%; animation: rise .5s .7s ease both; }
+.cta:active, .opt:active, .yn button:active { transform: scale(.98); }
+.ghost { background: transparent; color: var(--muted); font-size: 14px; padding: 8px; align-self: center; }
+:focus-visible { outline: 3px solid var(--alert); outline-offset: 2px; }
+
+/* 題目 */
+.eyebrow { font-size: 13px; color: var(--muted); letter-spacing: .06em; margin: 0; font-family: var(--f-num); }
+.eyebrow b { color: var(--ink); }
+h2 { font-family: var(--f-display); font-weight: 900; font-size: clamp(25px, 7vw, 30px); line-height: 1.35; margin: 0; text-wrap: balance; }
+.hint { color: var(--muted); margin: -6px 0 0; font-size: 14px; }
+.yn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.yn button { background: var(--surface); color: var(--ink); border: 2px solid var(--line); font-size: 22px; font-weight: 700; padding: 22px 0; }
+.yn button.on { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.opts { display: flex; flex-direction: column; gap: 10px; }
+.opt { background: var(--surface); color: var(--ink); border: 2px solid var(--line); padding: 14px 16px; justify-content: flex-start; font-size: 17px; font-weight: 500; text-align: left; }
+.opt.on { border-color: var(--ink); }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 14px; font-weight: 700; }
+.field input { font: inherit; font-size: 17px; padding: 13px 14px; border-radius: var(--r); border: 2px solid var(--line); background: var(--surface); color: var(--ink); min-width: 0; }
+.field input:focus { border-color: var(--ink); outline: none; }
+.err { color: var(--bad); font-size: 13px; margin: 0; min-height: 1.2em; }
+.primary { background: var(--ink); color: var(--bg); font-size: 17px; font-weight: 700; padding: 15px 20px; width: 100%; }
+.primary:disabled { opacity: .35; cursor: default; }
+
+/* 結果 */
+.score { display: flex; align-items: center; gap: 18px; }
+.ring { width: 118px; height: 118px; flex: none; }
+.ring circle { fill: none; stroke-width: 10; }
+.ring .track { stroke: var(--line); }
+.ring .val { stroke: var(--c); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1); }
+.ring text { fill: var(--ink); font-family: var(--f-num); font-weight: 700; }
+.pill { display: inline-block; font-size: 14px; font-weight: 700; padding: 3px 12px; border-radius: 99px; background: var(--c); color: var(--alert-ink); }
+.verdict { margin: 6px 0 0; font-size: 15px; }
+.leaks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.leaks li { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border-radius: 12px; padding: 11px 13px; font-size: 15px; animation: rise .4s ease both; }
+.leaks li::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: .55em; border-radius: 50%; background: var(--alert); }
+.sub { font-weight: 700; font-size: 15px; margin: 4px 0 -8px; }
+
+/* 三筆帳 */
+.unit { display: flex; align-items: center; gap: 8px; }
+.unit input { flex: 1; }
+.unit span { color: var(--muted); font-weight: 700; }
+input[type=range] { width: 100%; accent-color: var(--alert); }
+.bill { background: var(--ink); color: var(--bg); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.row3 { display: grid; grid-template-columns: 3.8em 1fr; gap: 10px; align-items: start; }
+.row3 p { margin: 0; line-height: 1.45; }
+.row3 small { opacity: .7; font-size: 13px; }
+.tag3 { font-size: 12px; font-weight: 700; background: var(--alert); color: var(--alert-ink); border-radius: 99px; text-align: center; padding: 2px 0; margin-top: 6px; }
+.cure .tag3 { background: var(--ok); }
+.pain { color: var(--alert); font-family: var(--f-num); font-size: 26px; font-variant-numeric: tabular-nums; }
+.painline { margin: 0; font-size: 15px; }
+.painline b { color: var(--alert); font-family: var(--f-num); font-size: 18px; }
+.cta:disabled { opacity: .35; cursor: default; }
+
+/* 預約 */
+.who-hl { color: var(--alert); }
+.days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.day { background: var(--surface); color: var(--ink); border: 2px solid var(--line); flex-direction: column; gap: 0; padding: 8px 0; line-height: 1.3; }
+.day b { font-family: var(--f-num); font-size: 19px; }
+.day small { font-size: 12px; color: var(--muted); }
+.day.on { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.day.on small { color: var(--bg); opacity: .8; }
+.times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.time { background: var(--surface); color: var(--ink); border: 2px solid var(--line); padding: 11px 0; font-family: var(--f-num); font-size: 17px; font-weight: 500; }
+.time.on { border-color: var(--alert); color: var(--alert); }
+.time:disabled { opacity: .4; text-decoration: line-through; cursor: default; }
+.loading { color: var(--muted); font-size: 15px; display: flex; align-items: center; gap: 10px; }
+.spin { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--ink); animation: sp .8s linear infinite; }
+@keyframes sp { to { transform: rotate(360deg); } }
+
+/* LINE */
+.done { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ok); margin: 0; }
+.done svg { width: 26px; height: 26px; }
+.done path { stroke: currentColor; stroke-width: 3; fill: none; stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw .5s .1s ease forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.chat { background: var(--surface); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.chat .who { font-size: 12px; color: var(--muted); }
+.chat .msg { align-self: flex-end; background: var(--line-green); color: var(--line-green-ink); border-radius: 18px 18px 6px 18px; padding: 10px 14px; font-size: 15px; white-space: pre-line; max-width: 92%; }
+.line-btn { background: var(--line-green); color: var(--line-green-ink); font-size: 18px; font-weight: 700; padding: 16px 20px; width: 100%; }
+.mono { font-family: var(--f-num); user-select: all; }
+.qrbox { background: #FFFFFF; color: #141B18; border-radius: var(--r); padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.qrbox p { margin: 0; font-size: 14px; }
+.qrbox img, .qrbox canvas { width: 200px; height: 200px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+  .bub { opacity: .55; }
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="brand"><b>湯凱</b>｜懂轉單的操盤手</span>
+    <div class="prog" id="prog" hidden><i id="bar"></i></div>
+  </header>
+  <main id="stage"></main>
+</div>
+
+<script>
+const LINE_ID = '@420ruvws';
+const Q = [
+  ['最近 30 天，你至少發了 8 支短影音？', '發片太少，演算法根本沒機會推你'],
+  ['你的影片開頭 3 秒，會直接講出觀眾的問題，或丟一個數字？', '開頭 3 秒沒抓住人，客人還沒聽到重點就滑走了'],
+  ['你的影片結尾，會請觀眾「留言某個關鍵字」？', '影片結尾沒叫人留言，想買的人不知道下一步'],
+  ['有人在留言問價格、問怎麼買，1 小時內會被回覆？', '有人問價格，1 小時內沒人回，他就去問別家了'],
+  ['有人留言之後，會自動收到你的私訊？', '留言之後沒有自動私訊，熱度一過就冷掉'],
+  ['晚上和假日，私訊或 LINE 也有人（或系統）在回？', '晚上、假日的詢問沒人接'],
+  ['你知道上個月有幾個人從 IG 私訊你詢問？', '不知道每月有多少人在問，等於不知道漏了多少'],
+  ['問過但沒買的人，你會再追蹤一次以上？', '問過沒買的人，沒有再追一次'],
+  ['客人能在 IG 上直接點連結預約或下單？', '客人想買，卻找不到預約或下單的地方'],
+  ['你知道每 10 個詢問的人，最後有幾個成交？', '不知道成交率，就不知道該補哪一段']
+];
+const C = [
+  ['who', '現在是誰在拍片？', ['我自己', '員工', '外包', '還沒開始拍']],
+  ['pain', '你最想解決的是？', ['沒流量', '有流量但客人不買', '私訊回不完', '不知道要拍什麼']],
+  ['budget', '每個月願意放在行銷上的預算？', ['還沒想過', '2 萬以下', '2～5 萬', '5～10 萬', '10～15 萬']]
+];
+const CALC = Q.length + 1 + C.length;
+const TOTAL = CALC + 1;
+const S = { a: Array(Q.length).fill(null), name: '', ig: '', ind: '', c: {}, k: { asks: '', lost: '', margin: '', hours: '1' }, consult: false, day: 0, time: null, slot: '', row: null, rowP: null, days: null };
+const stage = document.getElementById('stage');
+const prog = document.getElementById('prog'), bar = document.getElementById('bar');
+let step = -1;
+
+// 跟後端（Apps Script）溝通；不在 Apps Script 裡打開時，用假資料讓畫面照樣能跑
+const MOCK = {
+  saveResult: () => null,
+  getSlots: () => {
+    const out = [], d = new Date(), wk = '日一二三四五六';
+    while (out.length < 6) { d.setDate(d.getDate() + 1); if (d.getDay() === 0) continue;
+      out.push({ ymd: d.toISOString().slice(0, 10), label: (d.getMonth() + 1) + '/' + d.getDate(), w: wk[d.getDay()],
+        times: ['10:00', '11:00', '14:00', '15:00', '16:00', '20:00'].map((t, j) => ({ t, free: (j + out.length) % 3 !== 0 })) }); }
+    return out;
+  },
+  book: (row, ymd, t) => ({ ok: true, label: ymd.slice(5).replace('-', '/') + ' ' + t })
+};
+// 網頁放在 GitHub Pages 時，透過這個網址把資料送到 Google（存試算表、讀日曆、建預約）
+const API = 'https:' + '/' + '/script.google.com/macros/s/AKfycbzJVXnJKjDafar4SaTQ07IVlFxWVl95HL8vvqZYNO_4WnVQNk2AlkkN8fTjco-6kal7/exec';
+function call(fn, ...args) {
+  const run = window.google && google.script && google.script.run;
+  if (run) return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+  if (location.protocol === 'file:' || /claude/.test(location.hostname)) return new Promise(res => setTimeout(() => res(MOCK[fn](...args)), 400));
+  return fetch(API, { method: 'POST', body: JSON.stringify({ fn, args }) })
+    .then(r => r.json())
+    .then(r => { if (!r.ok) throw new Error(r.error); return r.data; });
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
+function show(html, back) {
+  const el = document.createElement('section');
+  el.className = 'screen' + (back ? ' back-in' : '');
+  el.innerHTML = html;
+  stage.replaceChildren(el);
+  const f = el.querySelector('[data-focus]'); if (f) f.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+  return el;
+}
+function setProg(n) {
+  if (n === null) { prog.hidden = true; return; }
+  prog.hidden = false; bar.style.width = Math.round(n / TOTAL * 100) + '%';
+}
+function go(n, back) { step = n; render(back); }
+function score() { return S.a.reduce((t, v) => t + (v || 0), 0); }
+function band(s) {
+  if (s <= 3) return ['紅燈', 'var(--bad)', '流量來了也會漏光。不是你的影片不好，是客人留言、私訊之後，沒有人接住他。'];
+  if (s <= 6) return ['黃燈', 'var(--warn)', '有在做，但中間有好幾個洞。通常補 1～2 個地方，詢問數就會明顯變多。'];
+  return ['綠燈', 'var(--ok)', '底子很好，下一步是把好的影片再放大。'];
+}
+function payload() {
+  const s = score();
+  return { name: S.name, ig: S.ig, ind: S.ind, score: s, band: band(s)[0], a: S.a,
+    c: Object.assign({}, S.c, { margin: S.k.margin, asks: S.k.asks }), lost: S.k.lost, hours: S.k.hours,
+    leaks: Q.filter((q, i) => S.a[i] === 0).map(q => q[1]) };
+}
+const fmtN = n => Math.round(n).toLocaleString('zh-TW');
+function sums() {
+  const k = S.k, a = +k.asks || 0, l = +k.lost || 0, m = +k.margin || 0, h = +k.hours || 0;
+  return { month: l * m, year: l * m * 12, half: l * m * 6, hm: h * 30, days: h * 30 / 8, h6: h * 180,
+    ok: a > 0 && k.lost !== '' && m > 0, bad: l > a };
+}
+
+function render(back) {
+  if (step < 0) return intro();
+  if (step < Q.length) return yesNo(step, back);
+  if (step === Q.length) return account(back);
+  if (step < CALC) return choice(step - Q.length - 1, back);
+  if (step === CALC) return calc(back);
+  if (step === TOTAL) return result();
+  if (step === TOTAL + 1) return booking();
+  return lineStep();
+}
+
+function intro() {
+  setProg(null);
+  const el = show(`
+    <div class="bubbles" aria-hidden="true">
+      <div class="bub">請問多少錢？<span class="meta">未讀・3 天</span></div>
+      <div class="bub">還有位子嗎？<span class="meta">未讀・昨天</span></div>
+      <div class="bub">要怎麼預約？<span class="meta">未讀・剛剛</span></div>
+    </div>
+    <h1>你的帳號<br>在漏多少<span class="hl">客人</span>？</h1>
+    <p class="lede">10 題、2 分鐘。做完馬上知道：流量進來以後，客人是被你接住，還是默默滑走。</p>
+    <button class="cta" id="start" data-focus>開始健檢</button>
+    <p class="tiny">做完可以預約 1 對 1 帳號診斷・免費・15～30 分鐘</p>`);
+  el.querySelector('#start').onclick = () => go(0);
+}
+
+function yesNo(i, back) {
+  setProg(i);
+  const v = S.a[i];
+  const el = show(`
+    <p class="eyebrow">帳號健檢 <b>${i + 1}</b> / ${Q.length}</p>
+    <h2>${esc(Q[i][0])}</h2>
+    <div class="yn">
+      <button data-v="1" class="${v === 1 ? 'on' : ''}" data-focus>是</button>
+      <button data-v="0" class="${v === 0 ? 'on' : ''}">否</button>
+    </div>
+    ${i > 0 ? '<button class="ghost" id="back">← 上一題</button>' : ''}`, back);
+  el.querySelectorAll('.yn button').forEach(b => b.onclick = () => {
+    S.a[i] = +b.dataset.v; b.classList.add('on');
+    setTimeout(() => go(i + 1), 160);
+  });
+  const bk = el.querySelector('#back'); if (bk) bk.onclick = () => go(i - 1, true);
+}
+
+function account(back) {
+  setProg(Q.length);
+  const el = show(`
+    <p class="eyebrow">最後幾題，讓湯凱更了解你</p>
+    <h2>你的 IG 和行業是？</h2>
+    <p class="hint">診斷前我會先打開你的帳號看過。</p>
+    <div class="field"><label for="nm">IG 名稱</label><input id="nm" autocomplete="off" placeholder="例：湯凱" value="${esc(S.name)}" data-focus></div>
+    <div class="field"><label for="ig">IG 帳號</label><input id="ig" autocomplete="off" autocapitalize="off" placeholder="例：wsx78920" value="${esc(S.ig)}"></div>
+    <div class="field"><label for="ind">行業</label><input id="ind" autocomplete="off" placeholder="例：寵物美容、中醫整復、醫美診所、線上諮詢" value="${esc(S.ind)}"></div>
+    <p class="err" id="err"></p>
+    <button class="primary" id="next">下一步</button>
+    <button class="ghost" id="back">← 上一題</button>`, back);
+  el.querySelector('#next').onclick = () => {
+    S.name = el.querySelector('#nm').value.trim(); S.ig = el.querySelector('#ig').value.trim(); S.ind = el.querySelector('#ind').value.trim();
+    if (!S.name || !S.ig || !S.ind) { el.querySelector('#err').textContent = 'IG 名稱、帳號和行業都要填，我才能先幫你看帳號。'; return; }
+    S.ig = '@' + S.ig.replace(/^@+/, '').replace(/^https?:[/][/](www[.])?instagram[.]com[/]/, '').replace(/[/?].*$/, '');
+    go(step + 1);
+  };
+  el.querySelector('#back').onclick = () => go(step - 1, true);
+}
+
+function choice(k, back) {
+  setProg(Q.length + 1 + k);
+  const [key, title, opts] = C[k];
+  const el = show(`
+    <p class="eyebrow">讓湯凱更了解你 <b>${k + 1}</b> / ${C.length}</p>
+    <h2>${esc(title)}</h2>
+    <div class="opts">${opts.map((o, j) => `<button class="opt ${S.c[key] === o ? 'on' : ''}" data-o="${esc(o)}" ${j === 0 ? 'data-focus' : ''}>${esc(o)}</button>`).join('')}</div>
+    <button class="ghost" id="back">← 上一題</button>`, back);
+  el.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    S.c[key] = b.dataset.o; b.classList.add('on');
+    setTimeout(() => go(step + 1), 160);
+  });
+  el.querySelector('#back').onclick = () => go(step - 1, true);
+}
+
+function calc(back) {
+  setProg(S.consult ? null : CALC);
+  const k = S.k;
+  const el = show(`
+    <p class="eyebrow">${S.consult ? '和湯凱一起算' : '最後一步・算三筆帳'}</p>
+    <h2>用你自己的數字，算算這個帳號每個月在漏多少</h2>
+    <div class="field"><label for="ka">每個月大概有幾個人私訊問價格、問預約？</label><div class="unit"><input id="ka" inputmode="numeric" placeholder="例：15" value="${esc(k.asks)}" data-focus><span>人</span></div></div>
+    <div class="field"><label for="kl">其中有幾個其實會買，卻因為太慢回、沒追蹤而流失？</label><div class="unit"><input id="kl" inputmode="numeric" placeholder="例：4" value="${esc(k.lost)}"><span>人</span></div></div>
+    <div class="field"><label for="km">一位客人扣掉成本，大概賺多少？</label><div class="unit"><span>NT$</span><input id="km" inputmode="numeric" placeholder="例：3000" value="${esc(k.margin)}"></div></div>
+    <div class="field"><label for="kh">每天花多少時間拍片、剪片、回私訊？<b id="khv"></b></label><input id="kh" type="range" min="0" max="6" step="0.5" value="${esc(k.hours)}"></div>
+    <div class="bill" id="bill" aria-live="polite"></div>
+    <p class="err" id="err"></p>
+    ${S.consult ? '' : '<button class="cta" id="next" style="animation:none">看我的健檢結果</button><button class="ghost" id="back">← 上一題</button>'}`, back);
+  const toNum = v => v.replace(/[^\d.]/g, '');
+  const paint = () => {
+    k.asks = toNum(el.querySelector('#ka').value); k.lost = toNum(el.querySelector('#kl').value);
+    k.margin = toNum(el.querySelector('#km').value); k.hours = el.querySelector('#kh').value;
+    el.querySelector('#khv').textContent = '　' + k.hours + ' 小時';
+    const s = sums();
+    el.querySelector('#err').textContent = s.bad ? '流失的人數不會比來問的人多，再確認一下。' : '';
+    el.querySelector('#bill').innerHTML = `
+      <div class="row3"><span class="tag3">① 過去</span><p>每個月少賺 <b class="pain">NT$${fmtN(s.month)}</b><br><small>一年就是 NT$${fmtN(s.year)}</small></p></div>
+      <div class="row3"><span class="tag3">② 現在</span><p>每個月花 <b class="pain">${fmtN(s.hm)} 小時</b><br><small>等於 ${s.days.toFixed(1)} 個工作天，沒在做生意</small></p></div>
+      <div class="row3"><span class="tag3">③ 未來</span><p>再這樣半年，少賺 <b class="pain">NT$${fmtN(s.half)}</b><br><small>還要多花 ${fmtN(s.h6)} 小時</small></p></div>
+      ${S.consult && +k.margin > 0 ? `<div class="row3 cure"><span class="tag3">處方</span><p>交給湯凱，每月 NT$50,000<br>只要每月多成交 <b class="pain">${Math.ceil(50000 / +k.margin)}</b> 位就回本</p></div>` : ''}`;
+    const nx = el.querySelector('#next'); if (nx) nx.disabled = !s.ok || s.bad;
+  };
+  el.querySelectorAll('input').forEach(i => i.addEventListener('input', paint));
+  paint();
+  const nx = el.querySelector('#next'); if (nx) nx.onclick = () => go(TOTAL);
+  const bk = el.querySelector('#back'); if (bk) bk.onclick = () => go(step - 1, true);
+}
+
+function result() {
+  setProg(TOTAL);
+  const p = payload(), s = p.score;
+  const [label, color, text] = band(s);
+  // 存進試算表（背景進行，不擋畫面）；同時先去抓可預約時段
+  if (!S.rowP) S.rowP = call('saveResult', p).then(r => (S.row = r)).catch(() => null);
+  if (!S.days && !lowBudget()) S.days = call('getSlots').catch(() => []);
+  const R = 50, L = 2 * Math.PI * R;
+  const el = show(`
+    <p class="eyebrow">${esc(S.name)} ${esc(S.ig)} 的健檢結果</p>
+    <div class="score" style="--c:${color}">
+      <svg class="ring" viewBox="0 0 120 120" role="img" aria-label="${s} 分，滿分 10 分">
+        <circle class="track" cx="60" cy="60" r="${R}"></circle>
+        <circle class="val" cx="60" cy="60" r="${R}" stroke-dasharray="${L}" stroke-dashoffset="${L}"></circle>
+        <text x="60" y="66" text-anchor="middle" font-size="34" id="num">0</text>
+        <text x="60" y="86" text-anchor="middle" font-size="12" opacity=".6">/ 10</text>
+      </svg>
+      <div><span class="pill">${label}</span><p class="verdict">${esc(text)}</p></div>
+    </div>
+    ${(() => { const t = sums(); return t.month > 0 ? `<p class="painline">你自己算的：每個月少賺 <b>NT$${fmtN(t.month)}</b>，再這樣半年就是 <b>NT$${fmtN(t.half)}</b>。</p>` : ''; })()}
+    ${p.leaks.length ? `<p class="sub">你的帳號在這 ${p.leaks.length} 個地方漏客人</p>
+    <ul class="leaks">${p.leaks.map((t, i) => `<li style="animation-delay:${.9 + i * .07}s">${esc(t)}</li>`).join('')}</ul>` : ''}
+    <button class="cta" id="next" style="animation-delay:1.2s" data-focus>${lowBudget() ? '加 LINE 收下結果' : '幫我看看怎麼補'}</button>`);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    el.querySelector('.val').style.strokeDashoffset = L * (1 - s / 10);
+  }));
+  const num = el.querySelector('#num'); let n = 0;
+  const tick = setInterval(() => { if (n >= s) return clearInterval(tick); num.textContent = ++n; }, 90);
+  el.querySelector('#next').onclick = () => { if (lowBudget()) { S.slot = ''; go(TOTAL + 2); } else go(TOTAL + 1); };
+}
+// 預算選「2 萬以下」的不開放預約，直接加 LINE
+function lowBudget() { return S.c.budget === '2 萬以下'; }
+
+function booking() {
+  setProg(null);
+  const el = show(`
+    <h2>方便幫你預約 1 對 1、專屬 <span class="who-hl">${esc(S.name)} ${esc(S.ig)}</span> 的 15～30 分鐘諮詢嗎？</h2>
+    <p class="hint">前 15 分鐘，我打開你的帳號，直接告訴你哪 3 個地方在漏客人；後 15 分鐘，用你的數字算回本，講我會怎麼幫你把整套行銷補起來。不適合我會直接說。</p>
+    <div id="pick"><p class="loading"><span class="spin"></span>正在讀取湯凱可以的時間…</p></div>
+    <p class="err" id="err"></p>
+    <button class="primary" id="ok" disabled>選一個時間</button>
+    <button class="ghost" id="skip">先不用，直接加 LINE</button>`);
+  const pick = el.querySelector('#pick'), ok = el.querySelector('#ok'), err = el.querySelector('#err');
+  let days = [];
+  const paint = () => {
+    if (!days.length) { pick.innerHTML = '<p class="hint" style="margin:0">這幾天的時段都約滿了。直接加 LINE，我幫你另外排時間。</p>'; ok.hidden = true; return; }
+    const d = days[S.day];
+    pick.innerHTML = `<div class="days">${days.map((x, i) => `<button class="day ${i === S.day ? 'on' : ''}" data-d="${i}"><small>週${x.w}</small><b>${x.label}</b></button>`).join('')}</div>
+      <div class="times" style="margin-top:12px">${d.times.map(x => `<button class="time ${S.time === x.t ? 'on' : ''}" data-t="${x.t}" ${x.free ? '' : 'disabled aria-label="' + x.t + ' 已約滿"'}>${x.t}</button>`).join('')}</div>`;
+    pick.querySelectorAll('.day').forEach(b => b.onclick = () => { S.day = +b.dataset.d; S.time = null; paint(); });
+    pick.querySelectorAll('.time').forEach(b => b.onclick = () => { S.time = b.dataset.t; paint(); });
+    ok.disabled = !S.time;
+    ok.textContent = S.time ? `確認預約 ${d.label}（${d.w}）${S.time}` : '選一個時間';
+  };
+  const load = () => (S.days || call('getSlots')).then(r => {
+    days = (r || []).filter(x => x.times.some(t => t.free));
+    if (S.day >= days.length) S.day = 0;
+    paint();
+  }).catch(() => { pick.innerHTML = ''; err.textContent = '時段讀取失敗，直接加 LINE，我幫你排時間。'; ok.hidden = true; });
+  load();
+  ok.onclick = async () => {
+    const d = days[S.day]; if (!d || !S.time) return;
+    ok.disabled = true; ok.textContent = '預約中…'; err.textContent = '';
+    try {
+      await S.rowP;
+      const r = await call('book', S.row, d.ymd, S.time, payload());
+      if (r && r.ok) { S.slot = `${d.label}（${d.w}）${S.time}`; go(TOTAL + 2); return; }
+      err.textContent = (r && r.msg) || '這個時段剛被約走了，請換一個時間。';
+      S.time = null; S.days = null; load();
+    } catch (e) {
+      err.textContent = '預約沒有成功，請再按一次；還是不行就直接加 LINE。';
+      ok.disabled = false; ok.textContent = `確認預約 ${d.label}（${d.w}）${S.time}`;
+    }
+  };
+  el.querySelector('#skip').onclick = () => { S.slot = ''; go(TOTAL + 2); };
+}
+
+function lineStep() {
+  setProg(null);
+  const s = score();
+  const low = lowBudget();
+  const msg = `我剛做完帳號健檢：${s}/10 分\nIG：${S.name} ${S.ig}\n行業：${S.ind}\n${S.slot ? '預約：' + S.slot : (low ? '想收下健檢結果' : '想先聊聊，還沒約時間')}`;
+  // 注意：Google 會把程式裡「兩個斜線」後面當註解刪掉，網址要拆開寫
+  const href = 'https:' + '/' + '/line.me/R/oaMessage/' + encodeURIComponent(LINE_ID) + '/?' + encodeURIComponent(msg);
+  const addHref = 'https:' + '/' + '/line.me/R/ti/p/' + encodeURIComponent(LINE_ID);
+  // 電腦沒有 LINE App，改用 QR Code 讓客人用手機掃（掃了一樣會打開 LINE、訊息幫他打好）
+  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  const el = show(`
+    ${S.slot ? `<p class="done"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M5 13.5l5 5L21 7.5"/></svg>預約好了：${esc(S.slot)}</p>` : ''}
+    <h2>${low ? '加官方 LINE，之後有適合你的方案或免費資源，會第一個通知你' : '最後一步：加官方 LINE，我把你的診斷報告傳給你'}</h2>
+    <p class="hint">${mobile ? '按下去會打開 LINE，訊息已經幫你打好，直接送出就好。' : '你現在用電腦，請拿出手機，用相機掃下面的 QR Code，會直接打開 LINE，訊息也幫你打好了。'}</p>
+    <div class="chat"><span class="who">會傳給湯凱的訊息</span><div class="msg">${esc(msg)}</div></div>
+    ${mobile
+      ? `<a class="btn line-btn" href="${href}" target="_top" rel="noopener" data-focus>加 LINE 並傳送</a>`
+      : `<div class="qrbox"><div id="qr"></div><p>用手機相機掃這裡</p></div>
+         <a class="btn line-btn" href="${addHref}" target="_blank" rel="noopener">用電腦版 LINE 加好友</a>`}
+    <p class="tiny">按了沒反應？打開 LINE 搜尋 ID：<span class="mono">${LINE_ID}</span></p>`);
+  if (!mobile) {
+    const box = el.querySelector('#qr');
+    if (window.QRCode) new QRCode(box, { text: href, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M });
+    else box.parentNode.remove();
+  }
+}
+
+// 網址加 ?calc=1：諮詢時跟客人一起算三筆帳（不存資料、會顯示回本）
+if (new URLSearchParams(location.search).get('calc')) { S.consult = true; go(CALC); } else go(-1);
+if (window.google && google.script && google.script.url) google.script.url.getLocation(loc => {
+  if (loc && loc.parameter && loc.parameter.calc) { S.consult = true; go(CALC); }
+});
+</script>
+</body>
+</html>
