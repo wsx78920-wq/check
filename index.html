@@ -341,9 +341,9 @@ function calc(back) {
     <div class="field"><label for="kl">其中有幾個其實會買，卻因為太慢回、沒追蹤而流失？</label><div class="unit"><input id="kl" inputmode="numeric" placeholder="例：4" value="${esc(k.lost)}"><span>人</span></div></div>
     <div class="field"><label for="km">一位客人扣掉成本，大概賺多少？</label><div class="unit"><span>NT$</span><input id="km" inputmode="numeric" placeholder="例：3000" value="${esc(k.margin)}"></div></div>
     <div class="field"><label for="kh">每天花多少時間拍片、剪片、回私訊？<b id="khv"></b></label><input id="kh" type="range" min="0" max="6" step="0.5" value="${esc(k.hours)}"></div>
-    <div class="bill" id="bill" aria-live="polite"></div>
+    ${S.consult ? '<div class="bill" id="bill" aria-live="polite"></div>' : ''}
     <p class="err" id="err"></p>
-    ${S.consult ? '' : '<button class="cta" id="next" style="animation:none">看我的健檢結果</button><button class="ghost" id="back">← 上一題</button>'}`, back);
+    ${S.consult ? '' : '<button class="cta" id="next" style="animation:none">幫我算出來</button><button class="ghost" id="back">← 上一題</button>'}`, back);
   const toNum = v => v.replace(/[^\d.]/g, '');
   const paint = () => {
     k.asks = toNum(el.querySelector('#ka').value); k.lost = toNum(el.querySelector('#kl').value);
@@ -351,17 +351,34 @@ function calc(back) {
     el.querySelector('#khv').textContent = '　' + k.hours + ' 小時';
     const s = sums();
     el.querySelector('#err').textContent = s.bad ? '流失的人數不會比來問的人多，再確認一下。' : '';
-    el.querySelector('#bill').innerHTML = `
-      <div class="row3"><span class="tag3">① 過去</span><p>每個月少賺 <b class="pain">NT$${fmtN(s.month)}</b><br><small>一年就是 NT$${fmtN(s.year)}</small></p></div>
-      <div class="row3"><span class="tag3">② 現在</span><p>每個月花 <b class="pain">${fmtN(s.hm)} 小時</b><br><small>等於 ${s.days.toFixed(1)} 個工作天，沒在做生意</small></p></div>
-      <div class="row3"><span class="tag3">③ 未來</span><p>再這樣半年，少賺 <b class="pain">NT$${fmtN(s.half)}</b><br><small>還要多花 ${fmtN(s.h6)} 小時</small></p></div>
-      ${S.consult && +k.margin > 0 ? `<div class="row3 cure"><span class="tag3">處方</span><p>交給湯凱，每月 NT$50,000<br>只要每月多成交 <b class="pain">${Math.ceil(50000 / +k.margin)}</b> 位就回本</p></div>` : ''}`;
+    const bill = el.querySelector('#bill'); if (bill) bill.innerHTML = billHTML(s);
     const nx = el.querySelector('#next'); if (nx) nx.disabled = !s.ok || s.bad;
   };
   el.querySelectorAll('input').forEach(i => i.addEventListener('input', paint));
   paint();
-  const nx = el.querySelector('#next'); if (nx) nx.onclick = () => go(TOTAL);
+  const nx = el.querySelector('#next'); if (nx) nx.onclick = billScreen;
   const bk = el.querySelector('#back'); if (bk) bk.onclick = () => go(step - 1, true);
+}
+function billHTML(s) {
+  const k = S.k;
+  return `
+      <div class="row3"><span class="tag3">① 過去</span><p>每個月少賺 <b class="pain">NT$${fmtN(s.month)}</b><br><small>一年就是 NT$${fmtN(s.year)}</small></p></div>
+      <div class="row3"><span class="tag3">② 現在</span><p>每個月花 <b class="pain">${fmtN(s.hm)} 小時</b><br><small>等於 ${s.days.toFixed(1)} 個工作天，沒在做生意</small></p></div>
+      <div class="row3"><span class="tag3">③ 未來</span><p>再這樣半年，少賺 <b class="pain">NT$${fmtN(s.half)}</b><br><small>還要多花 ${fmtN(s.h6)} 小時</small></p></div>
+      ${S.consult && +k.margin > 0 ? `<div class="row3 cure"><span class="tag3">處方</span><p>交給湯凱，每月 NT$50,000<br>只要每月多成交 <b class="pain">${Math.ceil(50000 / +k.margin)}</b> 位就回本</p></div>` : ''}`;
+}
+// 客人填完數字按「幫我算出來」後，換到這一頁才顯示三筆帳
+function billScreen() {
+  const k = S.k;
+  const el = show(`
+    <p class="eyebrow">你的三筆帳</p>
+    <h2>照你填的數字算，這個帳號每個月在漏這麼多</h2>
+    <p class="hint">每月 ${esc(k.asks)} 人來問、其中 ${esc(k.lost)} 人流失、一位客人賺 NT$${fmtN(+k.margin)}、每天花 ${esc(k.hours)} 小時</p>
+    <div class="bill">${billHTML(sums())}</div>
+    <button class="cta" id="next" style="animation:none" data-focus>看我的健檢結果</button>
+    <button class="ghost" id="back">← 改數字</button>`);
+  el.querySelector('#next').onclick = () => go(TOTAL);
+  el.querySelector('#back').onclick = () => go(CALC, true);
 }
 
 function result() {
