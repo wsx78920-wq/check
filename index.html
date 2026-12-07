@@ -217,6 +217,16 @@ function call(fn, ...args) {
     .then(r => { if (!r.ok) throw new Error(r.error); return r.data; });
 }
 
+// 訪客統計：每到一個畫面送一筆「隨機編號＋走到哪一步」給湯凱的試算表，不含任何個資；同一頁不重送
+const VID = (() => { const r = () => Math.random().toString(36).slice(2, 12); try { return localStorage.vid || (localStorage.vid = r()); } catch (e) { return r(); } })();
+const sent = new Set();
+function track(name) {
+  if (!name || sent.has(name) || S.consult || location.protocol === 'file:' || /claude/.test(location.hostname)) return;
+  sent.add(name);
+  fetch(API, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify({ fn: 'track', args: [VID, name] }) }).catch(() => {});
+}
+const STEP_NAMES = ['點進來', ...Q.map((q, i) => '第' + (i + 1) + '題'), '填IG資料', '誰在拍片', '最想解決', '預算', '填三筆帳數字', '看到報告', '預約頁', '加LINE頁'];
+
 function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
 function show(html, back) {
   const el = document.createElement('section');
@@ -252,6 +262,7 @@ function sums() {
 }
 
 function render(back) {
+  track(STEP_NAMES[step + 1]);
   if (step < 0) return intro();
   if (step < Q.length) return yesNo(step, back);
   if (step === Q.length) return account(back);
@@ -300,7 +311,7 @@ function account(back) {
   const el = show(`
     <p class="eyebrow">最後幾題，讓湯凱更了解你</p>
     <h2>你的 IG 和行業是？</h2>
-    <p class="hint">診斷前我會先打開你的帳號看過。</p>
+    <p class="hint">診斷前我會先打開你的帳號看過。你填的資料只有湯凱看得到，不會公開。</p>
     <div class="field"><label for="nm">IG 名稱</label><input id="nm" autocomplete="off" placeholder="例：湯凱" value="${esc(S.name)}" data-focus></div>
     <div class="field"><label for="ig">IG 帳號</label><input id="ig" autocomplete="off" autocapitalize="off" placeholder="例：wsx78920" value="${esc(S.ig)}"></div>
     <div class="field"><label for="ind">行業</label><input id="ind" autocomplete="off" placeholder="例：寵物美容、中醫整復、醫美診所、線上諮詢" value="${esc(S.ind)}"></div>
@@ -369,6 +380,7 @@ function billHTML(s) {
 }
 // 客人填完數字按「幫我算出來」後，換到這一頁才顯示三筆帳
 function billScreen() {
+  track('看到三筆帳');
   const k = S.k;
   const el = show(`
     <p class="eyebrow">你的三筆帳</p>
@@ -447,7 +459,7 @@ function booking() {
     try {
       await S.rowP;
       const r = await call('book', S.row, d.ymd, S.time, payload());
-      if (r && r.ok) { S.slot = `${d.label}（${d.w}）${S.time}`; go(TOTAL + 2); return; }
+      if (r && r.ok) { track('預約成功'); S.slot = `${d.label}（${d.w}）${S.time}`; go(TOTAL + 2); return; }
       err.textContent = (r && r.msg) || '這個時段剛被約走了，請換一個時間。';
       S.time = null; S.days = null; load();
     } catch (e) {
